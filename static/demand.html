@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>需求方 - 实验室小鼠交易管理平台</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Microsoft YaHei',Arial,sans-serif;background:#f0f4f8;color:#333}
+  .header{background:linear-gradient(135deg,#2980b9,#3498db);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .header h1{font-size:1.3em}
+  .header .user-info{font-size:0.85em;opacity:0.9}
+  .nav{background:#fff;padding:0 20px;display:flex;gap:0;border-bottom:2px solid #e0e0e0;flex-wrap:wrap}
+  .nav a{padding:12px 20px;text-decoration:none;color:#666;font-weight:bold;border-bottom:3px solid transparent;transition:all 0.3s}
+  .nav a:hover{color:#2980b9}
+  .nav a.active{color:#2980b9;border-bottom-color:#2980b9}
+  .nav a.logout{margin-left:auto;color:#e74c3c}
+  .container{max-width:1100px;margin:20px auto;padding:0 15px}
+  .card{background:#fff;border-radius:10px;padding:25px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+  .card h2{color:#2980b9;margin-bottom:20px;font-size:1.2em;border-left:4px solid #3498db;padding-left:12px}
+  .form-group{margin-bottom:15px}
+  .form-group label{display:block;margin-bottom:5px;font-weight:bold;font-size:0.9em;color:#555}
+  .form-group input,.form-group textarea,.form-group select{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:1em}
+  .form-group input:focus,.form-group textarea:focus{outline:none;border-color:#3498db;box-shadow:0 0 0 3px rgba(52,152,219,0.15)}
+  .form-row{display:flex;gap:15px}
+  .form-row .form-group{flex:1}
+  .btn{padding:10px 25px;border:none;border-radius:6px;cursor:pointer;font-size:1em;font-weight:bold;transition:background 0.3s}
+  .btn-primary{background:#3498db;color:#fff}
+  .btn-primary:hover{background:#2980b9}
+  .btn-danger{background:#e74c3c;color:#fff;padding:5px 12px;font-size:0.8em;border-radius:4px}
+  .btn-danger:hover{background:#c0392b}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px 8px;text-align:left;border-bottom:1px solid #eee;font-size:0.88em}
+  th{background:#f0f7fc;color:#2980b9;font-weight:bold;white-space:nowrap}
+  tr:hover{background:#ebf5fb}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:0.78em;font-weight:bold}
+  .badge-demand{background:#d6eaf8;color:#1a5276}
+  .badge-supply{background:#d4edda;color:#155724}
+  .empty{text-align:center;padding:30px;color:#999;font-size:0.9em}
+  .msg{padding:10px 15px;border-radius:6px;margin-bottom:15px;display:none}
+  .msg-success{background:#d4edda;color:#155724;display:block}
+  .msg-error{background:#f8d7da;color:#721c24;display:block}
+  .section-tabs{display:flex;gap:8px;margin-bottom:15px}
+  .section-tab{padding:8px 20px;border:1px solid #ddd;border-radius:20px;background:#fff;cursor:pointer;font-size:0.9em;color:#666;transition:all 0.3s}
+  .section-tab.active{background:#3498db;color:#fff;border-color:#3498db}
+  .section-tab .count{margin-left:5px;background:rgba(0,0,0,0.15);padding:1px 6px;border-radius:10px;font-size:0.75em}
+  @media(max-width:600px){
+    .form-row{flex-direction:column;gap:0}
+    .header h1{font-size:1.1em}
+    .nav a{padding:10px 12px;font-size:0.85em}
+    table,thead,tbody,th,td,tr{display:block}
+    thead tr{position:absolute;top:-9999px}
+    tr{border:1px solid #ddd;margin-bottom:10px;border-radius:6px;padding:8px}
+    td{border:none;position:relative;padding:6px 8px 6px 40%;min-height:30px}
+    td:before{content:attr(data-label);position:absolute;left:8px;width:35%;font-weight:bold;color:#2980b9;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🐁 实验室小鼠交易管理平台</h1>
+  <div class="user-info" id="userInfo"></div>
+</div>
+<div class="nav" id="mainNav">
+  <a href="/summary" id="nav-summary">汇总</a>
+  <a href="/supply" id="nav-supply">供给方</a>
+  <a href="/demand" id="nav-demand">需求方</a>
+  <a href="/admin" id="nav-admin" style="display:none">用户账户管理</a>
+  <a href="/company_admin" id="nav-system" style="display:none">系统管理</a>
+  <a href="/logout" class="logout">退出登录</a>
+</div>
+<div class="container">
+  <div id="msg" class="msg"></div>
+  <div class="card">
+    <h2>发布需求信息</h2>
+    <form id="entryForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>需求单位</label>
+          <input type="text" name="lab_name" id="d_lab_name" required placeholder="请输入需求单位名称"/>
+        </div>
+        <div class="form-group">
+          <label>单位地址</label>
+          <input type="text" name="lab_address" required placeholder="请输入单位地址"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>小鼠种类</label>
+          <input type="text" name="mouse_species" required placeholder="如：C57BL/6"/>
+        </div>
+        <div class="form-group">
+          <label>数量</label>
+          <input type="number" name="mouse_quantity" required min="1" placeholder="请输入数量"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>联系人电话</label>
+          <input type="text" name="contact_phone" required placeholder="请输入联系电话"/>
+        </div>
+        <div class="form-group">
+          <label>负责人姓名</label>
+          <input type="text" name="person_in_charge" required placeholder="请输入负责人姓名"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>期望时间</label>
+        <input type="datetime-local" name="transaction_time" id="txTime" required/>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea name="remarks" rows="2" placeholder="可选填"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">发布需求</button>
+    </form>
+  </div>
+
+  <!-- 我的需求记录 -->
+  <div class="card">
+    <h2>我的需求记录</h2>
+    <div style="max-height:400px;overflow-y:auto;border:1px solid #eee;border-radius:6px;">
+    <table id="demandTable">
+      <thead style="position:sticky;top:0;z-index:1;">
+        <tr><th>编号</th><th>需求单位</th><th>种类</th><th>数量</th><th>联系电话</th><th>负责人</th><th>时间</th><th>状态</th><th>备注</th><th>操作</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+<script>
+const now=new Date();
+document.getElementById('txTime').value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+
+const username=sessionStorage.getItem('username')||'用户';
+document.getElementById('userInfo').textContent='👤 '+username+'（需求方）';
+
+function showMsg(text,type){
+  const m=document.getElementById('msg');
+  m.textContent=text;
+  m.className='msg msg-'+type;
+  setTimeout(()=>m.className='msg',3000);
+}
+
+document.getElementById('entryForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.target;
+  const data=new FormData(form);
+  const payload={entry_type:'demand'};
+  for(const[k,v]of data.entries()) payload[k]=v;
+  const resp=await fetch('/api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(resp.ok){
+    const r=await resp.json();
+    showMsg('需求信息已发布，编号：'+(r.display_id||r.id),'success');
+    form.reset();
+    document.getElementById('txTime').value=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+    loadDemandEntries();
+  }else{
+    showMsg('发布失败，请重试','error');
+  }
+});
+
+// 加载需求记录（本企业全部）
+async function loadDemandEntries(){
+  // 自动填充需求单位为企业名称
+  try{
+    const r = await fetch('/api/user/info');
+    const d = await r.json();
+    if(d.company_name){
+      const el = document.getElementById('d_lab_name');
+      if(el){ el.value = d.company_name; }
+    }
+  }catch(e){ console.error(e); }
+  const resp=await fetch('/api/entries?type=demand');
+  if(!resp.ok) return;
+  const entries=await resp.json();
+  const tbody=document.querySelector('#demandTable tbody');
+  tbody.innerHTML='';
+  if(entries.length===0){tbody.innerHTML='<tr><td colspan="10" class="empty">暂无需求记录</td></tr>';return}
+  entries.forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td data-label="编号"><span class="badge badge-demand">${e.display_id||'D-'+e.id}</span></td>
+      <td data-label="需求单位">${e.lab_name}</td>
+      <td data-label="种类">${e.mouse_species}</td>
+      <td data-label="数量">${e.mouse_quantity}</td>
+      <td data-label="联系电话">${e.contact_phone}</td>
+      <td data-label="负责人">${e.person_in_charge}</td>
+      <td data-label="时间">${(e.transaction_time||'').slice(0,16).replace('T',' ')}</td>
+      <td data-label="状态"><select class="status-select" data-id="${e.id}" style="padding:4px 8px;border-radius:4px;border:1px solid #ddd;font-size:0.85em;background:${e.status==='completed'?'#d4edda':'#fff3cd'};color:${e.status==='completed'?'#155724':'#856404'};"><option value="active"${e.status==='active'?' selected':''}>进行中</option><option value="completed"${e.status==='completed'?' selected':''}>已完成</option></select></td>
+      <td data-label="备注">${e.remarks||''}</td>
+      <td data-label="操作"><button class="btn btn-danger" onclick="deleteEntry(${e.id})">删除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function deleteEntry(id){
+  if(!confirm('确定删除这条记录吗？')) return;
+  const resp=await fetch('/api/entries/'+id,{method:'DELETE'});
+  if(resp.ok){showMsg('已删除','success');loadDemandEntries()}
+  else showMsg('删除失败','error');
+}
+
+// 状态下拉菜单 change 事件（事件委托）
+document.addEventListener('change', async e=>{
+  if(!e.target.classList.contains('status-select')) return;
+  const id = e.target.dataset.id;
+  const status = e.target.value;
+  const resp = await fetch('/api/entries/'+id, {
+    method: 'PUT',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({status})
+  });
+  if(resp.ok){
+    showMsg('状态已更新','success');
+    loadDemandEntries();
+  }else{
+    showMsg('更新失败','error');
+  }
+});
+
+loadDemandEntries();
+
+// Check admin role & PI role
+fetch('/api/user/info').then(r=>r.json()).then(d=>{
+  const role = d.role;
+  // admin/company_admin 显示用户账户管理
+  if(role === 'admin' || role === 'pi' || role === 'company_admin'){
+    const el = document.getElementById('nav-admin');
+    if(el) el.style.display = '';
+  }
+  // 平台管理员显示系统管理
+  if(role === 'admin'){
+    const el = document.getElementById('nav-system');
+    if(el) el.style.display = '';
+  }
+  // 当前页面高亮
+  const page = window.location.pathname;
+  document.querySelectorAll('#mainNav a').forEach(a=>a.classList.remove('active'));
+  if(page === '/admin') document.getElementById('nav-admin').classList.add('active');
+  else if(page === '/company_admin') document.getElementById('nav-system').classList.add('active');
+  else if(page === '/summary') document.getElementById('nav-summary').classList.add('active');
+  else if(page === '/supply') document.getElementById('nav-supply').classList.add('active');
+  else if(page === '/demand') document.getElementById('nav-demand').classList.add('active');
+}).catch(()=>{});
+</script>
+</body>
+</html>

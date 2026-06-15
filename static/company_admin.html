@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>系统管理 - 实验室小鼠交易管理平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f5f7fa;color:#333;min-height:100vh}
+.header{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;}
+.header h1{font-size:18px;}
+.header .user-info{font-size:14px;opacity:0.85;}
+.nav{background:#fff;padding:0 20px;display:flex;gap:0;border-bottom:2px solid #e0e0e0;flex-wrap:wrap}
+.nav a{padding:12px 20px;text-decoration:none;color:#666;font-weight:bold;border-bottom:3px solid transparent;transition:all 0.3s}
+.nav a:hover{color:#667eea}
+.nav a.active{color:#667eea;border-bottom-color:#667eea}
+.nav a.logout{margin-left:auto;color:#e74c3c}
+.container{max-width:1100px;margin:30px auto;padding:0 20px}
+.card{background:#fff;border-radius:12px;padding:28px 30px;margin-bottom:24px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.card h2{font-size:18px;margin-bottom:18px;color:#1a1a2e;display:flex;align-items:center;gap:8px}
+.btn{padding:8px 18px;border:none;border-radius:7px;cursor:pointer;font-size:14px;font-weight:500;transition:.2s;display:inline-block;text-decoration:none}
+.btn:hover{opacity:.85;transform:translateY(-1px)}
+.btn-primary{background:#1a73e8;color:#fff}
+.btn-warning{background:#f59e0b;color:#fff}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-success{background:#16a34a;color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #f0f0f0;font-size:14px}
+th{background:#f8f9fb;color:#555;font-weight:600}
+tr:hover{background:#fafbfc}
+.invite-code{font-family:monospace;background:#eef2ff;padding:2px 8px;border-radius:4px;font-size:13px;color:#4338ca}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:500}
+.badge-primary{background:#dbeafe;color:#1d4ed8}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#555;margin-bottom:5px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:9px 13px;border:1.5px solid #ddd;border-radius:7px;font-size:14px;transition:.2s;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:200;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:30px;width:90%;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.18);max-height:85vh;overflow-y:auto}
+.modal h3{font-size:17px;margin-bottom:18px;color:#1a1a2e}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+.search-box{padding:9px 14px;border:1.5px solid #ddd;border-radius:7px;font-size:14px;width:240px;outline:none}
+.search-box:focus{border-color:#1a73e8}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐁 实验室小鼠交易管理平台</h1>
+  <div class="user-info" id="userInfo"></div>
+</div>
+<div class="nav" id="mainNav">
+  <a href="/summary" id="nav-summary">汇总</a>
+  <a href="/supply" id="nav-supply">供给方</a>
+  <a href="/demand" id="nav-demand">需求方</a>
+  <a href="/admin" id="nav-admin" style="display:none">用户账户管理</a>
+  <a href="/company_admin" id="nav-system" style="display:none">系统管理</a>
+  <a href="/logout" class="logout">退出登录</a>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h2>🏢 系统管理</h2>
+    <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-primary" id="btnCreateCompany" onclick="showCreateModal()">➕ 创建新企业</button>
+      <input type="text" class="search-box" id="searchBox" placeholder="搜索企业名称…" autocomplete="off"/>
+      <button class="btn btn-primary" id="btnSearch" style="padding:6px 14px;font-size:13px;">🔍 搜索</button>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>企业名称</th><th>邀请码</th><th>管理员账号</th><th>管理员手机</th><th>注册时间</th><th>操作</th></tr></thead>
+      <tbody id="companyList"><tr><td colspan="7" style="text-align:center;color:#aaa;padding:30px;">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 创建企业弹窗 -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <h3>➕ 创建新企业</h3>
+    <div class="form-group"><label>企业名称 *</label><input type="text" id="ccName" placeholder="如：清华大学生命科学学院"/></div>
+    <div class="form-group"><label>管理员账号 *</label><input type="text" id="ccUsername" placeholder="管理员登录账号"/></div>
+    <div class="form-group"><label>管理员密码 *</label><input type="password" id="ccPassword" placeholder="至少6位"/></div>
+    <div class="form-group"><label>管理员姓名</label><input type="text" id="ccRealName" placeholder="选填"/></div>
+    <div class="form-group"><label>管理员手机</label><input type="tel" id="ccPhone" placeholder="选填"/></div>
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#555;" onclick="closeModal('createModal')">取消</button>
+      <button class="btn btn-primary" onclick="createCompany()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑企业弹窗 -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ 编辑企业</h3>
+    <input type="hidden" id="ecId"/>
+    <div class="form-group"><label>企业名称 *</label><input type="text" id="ecName"/></div>
+    <div class="form-group"><label>管理员手机</label><input type="tel" id="ecPhone"/></div>
+
+    <!-- 账号信息展示 -->
+    <div style="background:#f8f9fa;border-radius:8px;padding:14px;margin:12px 0 6px;font-size:13px;line-height:1.8">
+      <div style="font-weight:600;color:#555;margin-bottom:6px;">📋 管理员账号信息</div>
+      <div>账号：<strong id="ecAdminUsername" style="color:#1a73e8">-</strong></div>
+      <div>姓名：<strong id="ecAdminRealName" style="color:#333">-</strong></div>
+    </div>
+
+    <!-- 重置密码 -->
+    <div style="border-top:1px solid #eee;padding-top:12px;margin-top:10px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#555">
+        <input type="checkbox" id="ecResetPw" onchange="document.getElementById('ecNewPwBox').style.display=this.checked?'':'none'"/>
+        🔑 重置管理员密码
+      </label>
+      <div id="ecNewPwBox" style="display:none;margin-top:10px">
+        <div class="form-group"><label>新密码（至少6位）</label><input type="password" id="ecNewPw" placeholder="输入新密码"/></div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#555;" onclick="closeModal('editModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveCompany()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = '';
+
+let currentUser = null;
+let allCompanies = [];
+
+// 权限检查
+fetch('/api/user/info').then(r=>r.json()).then(d=>{
+  currentUser = d;
+  document.title = '🏢 系统管理 - ' + (d.real_name || d.username);
+  // admin 显示用户账户管理
+  if(d.role === 'admin'){
+    const el = document.getElementById('nav-admin');
+    if(el) el.style.display = '';
+  }
+  // 当前页面高亮
+  const page = window.location.pathname;
+  document.querySelectorAll('#mainNav a').forEach(a=>a.classList.remove('active'));
+  if(page === '/admin') document.getElementById('nav-admin').classList.add('active');
+  else if(page === '/company_admin') document.getElementById('nav-system').classList.add('active');
+  else if(page === '/summary') document.getElementById('nav-summary').classList.add('active');
+  else if(page === '/supply') document.getElementById('nav-supply').classList.add('active');
+  else if(page === '/demand') document.getElementById('nav-demand').classList.add('active');
+  // 当前页面 nav-system 显示（仅 admin）
+  if(d.role === 'admin'){
+    document.getElementById('nav-system').style.display = '';
+  }
+  // 显示用户信息
+  if(document.getElementById('userInfo')){
+    const roleName = d.role==='admin'?'管理员':d.role==='pi'?'PI':'员工';
+    document.getElementById('userInfo').textContent = (d.real_name || d.username) + '（' + roleName + '）';
+  }
+  // PI 只读：隐藏创建按钮
+  if(d.role !== 'admin'){
+    const btn = document.getElementById('btnCreateCompany');
+    if(btn) btn.style.display = 'none';
+  }
+  loadCompanies();
+}).catch(()=>{ loadCompanies(); });
+
+async function loadCompanies(){
+  try{
+    const r = await fetch(BASE+'/api/admin/companies');
+    if(r.status === 403){ document.getElementById('companyList').innerHTML='<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:30px;">无权限访问</td></tr>'; return; }
+    allCompanies = await r.json();
+    renderCompanies(allCompanies);
+  }catch(e){
+    document.getElementById('companyList').innerHTML='<tr><td colspan="7" style="text-align:center;color:#ef4444;">加载失败</td></tr>';
+  }
+}
+
+function renderCompanies(list){
+  const tbody = document.getElementById('companyList');
+  if(!list.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:30px;">暂无企业</td></tr>'; return; }
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  tbody.innerHTML = '';
+  list.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.id}</td><td>${c.name}</td><td><span class="invite-code">${c.invite_code}</span></td><td>${c.admin_username||'-'}</td><td>${c.admin_phone||'-'}</td><td>${(c.created_at||'').slice(0,10)}</td>`;
+    const td = document.createElement('td');
+    if(isAdmin){
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-warning btn-sm';
+      editBtn.textContent = '编辑';
+      editBtn.addEventListener('click', ()=>editCompany(c.id));
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger btn-sm';
+      delBtn.textContent = '删除';
+      delBtn.addEventListener('click', ()=>deleteCompany(c.id, c.name));
+      td.appendChild(editBtn);
+      td.appendChild(document.createTextNode(' '));
+      td.appendChild(delBtn);
+    }else{
+      td.innerHTML = '<span style="color:#aaa;font-size:12px;">只读</span>';
+    }
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+}
+
+function filterCompanies(){
+  if(!allCompanies || !allCompanies.length){ loadCompanies(); return; }
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  if(!q){ renderCompanies(allCompanies); return; }
+  renderCompanies(allCompanies.filter(c=>c.name.toLowerCase().includes(q)));
+}
+
+function showCreateModal(){
+  if(!currentUser || currentUser.role !== 'admin') return alert('只有总管理员可以创建企业');
+  document.getElementById('ccName').value = '';
+  document.getElementById('ccUsername').value = '';
+  document.getElementById('ccPassword').value = '';
+  document.getElementById('ccRealName').value = '';
+  document.getElementById('ccPhone').value = '';
+  document.getElementById('createModal').classList.add('show');
+}
+
+function editCompany(id){
+  if(!currentUser || currentUser.role !== 'admin') return alert('只有总管理员可以编辑企业');
+  const c = allCompanies.find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('ecId').value = c.id;
+  document.getElementById('ecName').value = c.name||'';
+  document.getElementById('ecPhone').value = c.admin_phone||'';
+  // 展示管理员账号信息
+  document.getElementById('ecAdminUsername').textContent = c.admin_username || '-';
+  document.getElementById('ecAdminRealName').textContent = c.admin_real_name || '-';
+  // 重置密码区域恢复默认
+  document.getElementById('ecResetPw').checked = false;
+  document.getElementById('ecNewPwBox').style.display = 'none';
+  document.getElementById('ecNewPw').value = '';
+  document.getElementById('editModal').classList.add('show');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+async function createCompany(){
+  if(!currentUser || currentUser.role !== 'admin') return alert('只有总管理员可以创建企业');
+  const name = document.getElementById('ccName').value.trim();
+  const username = document.getElementById('ccUsername').value.trim();
+  const password = document.getElementById('ccPassword').value;
+  const real_name = document.getElementById('ccRealName').value.trim();
+  const phone = document.getElementById('ccPhone').value.trim();
+  if(!name){ alert('请填写企业名称'); return; }
+  if(!username){ alert('请填写管理员账号'); return; }
+  if(password.length<6){ alert('密码至少6位'); return; }
+  const r = await fetch(BASE+'/api/admin/companies',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,admin_username:username,admin_password:password,admin_real_name:real_name,admin_phone:phone})
+  });
+  const d = await r.json();
+  if(d.success){
+    closeModal('createModal');
+    alert('创建成功！邀请码：'+d.invite_code);
+    loadCompanies();
+  }else{
+    alert('创建失败：'+(d.error||'未知错误'));
+  }
+}
+
+async function saveCompany(){
+  if(!currentUser || currentUser.role !== 'admin') return alert('只有总管理员可以编辑企业');
+  const id = document.getElementById('ecId').value;
+  const name = document.getElementById('ecName').value.trim();
+  const phone = document.getElementById('ecPhone').value.trim();
+  if(!name){ alert('请填写企业名称'); return; }
+  const resetPw = document.getElementById('ecResetPw').checked;
+  const newPw = document.getElementById('ecNewPw').value;
+  if(resetPw && newPw.length < 6){ alert('密码至少6位'); return; }
+  const r = await fetch(BASE+'/api/admin/companies/'+id,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,admin_phone:phone,reset_password:resetPw,new_password:newPw})
+  });
+  const d = await r.json();
+  if(d.success){ closeModal('editModal'); loadCompanies(); }
+  else alert('保存失败：'+(d.error||'未知错误'));
+}
+
+async function deleteCompany(id, name){
+  if(!currentUser || currentUser.role !== 'admin') return alert('只有总管理员可以删除企业');
+  if(!confirm('确定删除企业「'+name+'」？该企业下所有员工也将被删除！')) return;
+  const r = await fetch(BASE+'/api/admin/companies/'+id,{method:'DELETE'});
+  const d = await r.json();
+  if(d.success) loadCompanies();
+  else alert('删除失败：'+(d.error||'未知错误'));
+}
+
+// 点击弹窗外部关闭
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('show'); });
+});
+
+// 搜索按钮触发过滤
+document.getElementById('btnSearch').addEventListener('click', filterCompanies);
+// 搜索框回车触发过滤
+document.getElementById('searchBox').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') filterCompanies();
+});
+
+</script>
+</body>
+</html>

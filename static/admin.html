@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>用户账户管理 - 实验室小鼠交易管理平台</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,Helvetica,sans-serif;background:#f0f2f5;min-height:100vh;}
+.header{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;}
+.header h1{font-size:18px;}
+.header .user-info{font-size:14px;opacity:0.85;}
+.nav{background:#fff;padding:0 20px;display:flex;gap:0;border-bottom:2px solid #e0e0e0;flex-wrap:wrap}
+.nav a{padding:12px 20px;text-decoration:none;color:#666;font-weight:bold;border-bottom:3px solid transparent;transition:all 0.3s}
+.nav a:hover{color:#667eea}
+.nav a.active{color:#667eea;border-bottom-color:#667eea}
+.nav a.logout{margin-left:auto;color:#e74c3c}
+.container{max-width:1100px;margin:0 auto;padding:20px;}
+h1{font-size:22px;color:#333;margin-bottom:6px;}
+.subtitle{color:#888;font-size:13px;margin-bottom:20px;}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06);}
+.card h2{font-size:16px;color:#333;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #eee;}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.info-item{background:#f8f9fa;padding:12px;border-radius:6px;}
+.info-item label{font-size:11px;color:#888;display:block;margin-bottom:4px;text-transform:uppercase;}
+.info-item .val{font-size:15px;font-weight:600;color:#333;}
+.info-item .val.code{font-family:monospace;font-size:18px;color:#667eea;letter-spacing:2px;}
+.invite-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:15px;}
+.btn{padding:10px 20px;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:600;transition:opacity .2s;}
+.btn:hover{opacity:.85;}
+.btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;}
+.btn-success{background:#27ae60;color:#fff;}
+.btn-danger{background:#e74c3c;color:#fff;padding:6px 12px;font-size:12px;}
+.btn-warning{background:#f39c12;color:#fff;padding:6px 12px;font-size:12px;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+.qr-section{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:15px;}
+.qr-wrap{background:#fff;padding:15px;border-radius:10px;border:2px dashed #ddd;text-align:center;}
+.qr-wrap canvas{border-radius:4px;}
+.qr-label{margin-top:8px;font-size:12px;color:#888;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee;font-size:13px;}
+th{background:#f8f9fa;font-weight:600;color:#555;font-size:12px;text-transform:uppercase;}
+tr:hover{background:#fafafa;}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+.badge-admin{background:#e8f5e9;color:#2e7d32;}
+.badge-member{background:#e3f2fd;color:#1565c0;}
+.badge-primary{background:#ede7f6;color:#4527a0;}
+.badge-active{background:#e8f5e9;color:#2e7d32;}
+.badge-disabled{background:#fdeaea;color:#c62828;}
+.badge-unused{background:#fff8e1;color:#f57f17;}
+.badge-used{background:#e8f5e9;color:#2e7d32;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:100;justify-content:center;align-items:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:12px;padding:25px;width:90%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,0.2);}
+.modal h3{font-size:18px;margin-bottom:15px;}
+.modal .form-group{margin-bottom:12px;}
+.modal label{font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:600;}
+.modal input, .modal select{width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;}
+.modal input:focus, .modal select:focus{outline:none;border-color:#667eea;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:15px;}
+.invite-code{font-family:monospace;font-weight:600;color:#667eea;letter-spacing:1px;}
+.copy-btn{background:none;border:1px solid #ddd;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px;color:#666;margin-left:6px;}
+.copy-btn:hover{background:#f0f0f0;}
+@media(max-width:600px){
+  .nav a{padding:10px 10px;font-size:13px;}
+  .info-grid{grid-template-columns:1fr;}
+  .qr-section{justify-content:center;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐁 实验室小鼠交易管理平台</h1>
+  <div class="user-info" id="userInfo"></div>
+</div>
+<div class="nav" id="mainNav">
+  <a href="/summary" id="nav-summary">汇总</a>
+  <a href="/supply" id="nav-supply">供给方</a>
+  <a href="/demand" id="nav-demand">需求方</a>
+  <a href="/admin" id="nav-admin" style="display:none">用户账户管理</a>
+  <a href="/company_admin" id="nav-system" style="display:none">系统管理</a>
+  <a href="/logout" class="logout">退出登录</a>
+</div>
+
+<div class="container">
+  <h1>👥 用户账户管理</h1>
+  <div class="subtitle">管理用户账号和权限</div>
+
+  <!-- 企业信息 -->
+  <div class="card">
+    <h2>企业信息</h2>
+    <div class="info-grid" id="companyInfo">
+      <div class="info-item"><label>企业名称</label><div class="val" id="cName">加载中...</div></div>
+      <div class="info-item"><label>企业邀请码</label><div class="val code" id="cCode">加载中...</div></div>
+      <div class="info-item"><label>管理员手机</label><div class="val" id="cPhone">加载中...</div></div>
+      <div class="info-item"><label>注册时间</label><div class="val" id="cCreated">加载中...</div></div>
+    </div>
+  </div>
+
+  <!-- 邀请管理 -->
+  <div class="card">
+    <h2>邀请管理</h2>
+    <div class="invite-row">
+      <button class="btn btn-primary" onclick="createInvite()">🎲 生成新邀请码</button>
+      <button class="btn btn-success" onclick="showWeChatQR()">📱 微信邀请二维码</button>
+      <button class="btn btn-warning" onclick="showAddMemberModal()">➕ 直接添加员工</button>
+    </div>
+    <div class="qr-section" id="qrSection" style="display:none;">
+      <div class="qr-wrap">
+        <canvas id="qrCanvas"></canvas>
+        <div class="qr-label">微信扫码加入企业</div>
+      </div>
+      <div style="flex:1;min-width:200px;">
+        <p style="font-size:13px;color:#666;line-height:1.8;">
+          员工扫描上方二维码即可进入注册页面。<br/>
+          邀请链接：<br/>
+          <code id="inviteUrl" style="font-size:12px;word-break:all;background:#f5f5f5;padding:4px 8px;border-radius:4px;display:block;margin-top:5px;"></code>
+        </p>
+      </div>
+    </div>
+    <h3 style="font-size:14px;color:#555;margin:15px 0 10px;">邀请码列表</h3>
+    <table>
+      <thead><tr><th>邀请码</th><th>状态</th><th>创建人</th><th>创建时间</th><th>使用时间</th><th>使用者</th></tr></thead>
+      <tbody id="inviteList"><tr><td colspan="6" style="text-align:center;color:#aaa;">加载中...</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- 员工管理 -->
+  <div class="card">
+    <h2>员工管理 <span style="font-size:13px;color:#888;font-weight:normal;">(<span id="memberCount">0</span> 人)</span></h2>
+    <div style="margin-bottom:15px;">
+      <button class="btn btn-primary" onclick="showAddMemberModal()">➕ 添加员工</button>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>手机号</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+      <tbody id="memberList"><tr><td colspan="8" style="text-align:center;color:#aaa;">加载中...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 添加员工弹窗 -->
+<div class="modal-overlay" id="addMemberModal">
+  <div class="modal">
+    <h3>➕ 添加员工</h3>
+    <div class="form-group"><label>微信名</label><input type="text" id="mUsername" placeholder="选填"/></div>
+    <div class="form-group"><label>姓名 *</label><input type="text" id="mRealName" placeholder="真实姓名"/></div>
+    <div class="form-group"><label>手机号</label><input type="tel" id="mPhone" placeholder="选填"/></div>
+    <div class="form-group"><label>角色</label>
+      <select id="mRole">
+        <option value="member">普通员工</option>
+        <option value="admin">管理员</option>
+        <option value="pi">PI（负责人）</option>
+      </select>
+    </div>
+    <div class="form-group"><label>默认密码</label><input type="text" value="123456" readonly style="background:#f5f5f5;color:#888;"/></div>
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#555;" onclick="closeModal('addMemberModal')">取消</button>
+      <button class="btn btn-primary" onclick="addMember()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑员工弹窗 -->
+<div class="modal-overlay" id="editMemberModal">
+  <div class="modal">
+    <h3>✏️ 编辑员工</h3>
+    <input type="hidden" id="eUid"/>
+    <div class="form-group"><label>姓名</label><input type="text" id="eRealName"/></div>
+    <div class="form-group"><label>手机号</label><input type="tel" id="ePhone"/></div>
+    <div class="form-group"><label>角色</label>
+      <select id="eRole">
+        <option value="member">普通员工</option>
+        <option value="admin">管理员</option>
+        <option value="pi">PI（负责人）</option>
+      </select>
+    </div>
+    <div class="form-group"><label>状态</label>
+      <select id="eStatus">
+        <option value="active">正常</option>
+        <option value="disabled">禁用</option>
+      </select>
+    </div>
+    <div class="form-group"><label>新密码（留空不修改）</label><input type="password" id="ePassword" placeholder="留空则不修改密码"/></div>
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#555;" onclick="closeModal('editMemberModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveMember()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = '';
+
+// ========== 企业信息 ==========
+async function loadCompany(){
+  try{
+    const r = await fetch(BASE+'/api/admin/company');
+    const d = await r.json();
+    document.getElementById('cName').textContent = d.name || '-';
+    document.getElementById('cCode').textContent = d.invite_code || '-';
+    document.getElementById('cPhone').textContent = d.admin_phone || '-';
+    document.getElementById('cCreated').textContent = (d.created_at||'').slice(0,10) || '-';
+  }catch(e){ console.error(e); }
+}
+
+// ========== 邀请码 ==========
+async function loadInvites(){
+  try{
+    const r = await fetch(BASE+'/api/admin/invites');
+    const list = await r.json();
+    const tbody = document.getElementById('inviteList');
+    if(!list.length){ tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:#aaa;">暂无邀请码</td></tr>'; return; }
+    tbody.innerHTML = list.map(i=>{
+      const statusClass = i.status==='unused' ? 'badge-unused' : 'badge-used';
+      const statusText = i.status==='unused' ? '未使用' : '已使用';
+      return `<tr>
+        <td><span class="invite-code">${i.invite_code}</span> <button class="copy-btn" onclick="copyText('${i.invite_code}')">复制</button></td>
+        <td><span class="badge ${statusClass}">${statusText}</span></td>
+        <td>${i.created_by_name||'-'}</td>
+        <td>${(i.created_at||'').slice(0,16).replace('T',' ')}</td>
+        <td>${i.used_at ? (i.used_at||'').slice(0,16).replace('T',' ') : '-'}</td>
+        <td>${i.used_by_name||'-'}</td>
+      </tr>`;
+    }).join('');
+  }catch(e){ console.error(e); }
+}
+
+async function createInvite(){
+  try{
+    const r = await fetch(BASE+'/api/admin/invite',{method:'POST'});
+    const d = await r.json();
+    if(d.invite_code){
+      alert('新邀请码：'+d.invite_code);
+      loadInvites();
+    }else{
+      alert('生成失败：'+(d.error||'未知错误'));
+    }
+  }catch(e){ alert('网络错误'); }
+}
+
+function copyText(text){
+  navigator.clipboard.writeText(text).then(()=>{ alert('已复制：'+text); });
+}
+
+function showWeChatQR(){
+  const code = document.getElementById('cCode').textContent.trim();
+  if(!code || code==='加载中...'){ alert('请先加载企业信息'); return; }
+  const url = location.origin + '/register?code=' + code;
+  document.getElementById('inviteUrl').textContent = url;
+  const qrSection = document.getElementById('qrSection');
+  qrSection.style.display = 'flex';
+  const canvas = document.getElementById('qrCanvas');
+  QRCode.toCanvas(canvas, url, { width: 180, margin: 2 }, function(err){
+    if(err) console.error(err);
+  });
+}
+
+// ========== 员工管理 ==========
+async function loadMembers(){
+  try{
+    const r = await fetch(BASE+'/api/admin/members');
+    const list = await r.json();
+    document.getElementById('memberCount').textContent = list.length;
+    const tbody = document.getElementById('memberList');
+    if(!list.length){ tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;">暂无员工</td></tr>'; return; }
+    tbody.innerHTML = list.map((m, idx)=>{
+      const rowId = String(idx+1);
+      const roleMap = {admin:'管理员', member:'员工', pi:'PI（负责人）'};
+      const roleClass = m.role==='admin' ? 'badge-admin' : (m.role==='pi' ? 'badge-primary' : 'badge-member');
+      const roleText = roleMap[m.role] || '员工';
+      const statusClass = m.status==='active' ? 'badge-active' : 'badge-disabled';
+      const statusText = m.status==='active' ? '正常' : '禁用';
+      const canDelete = m.role!=='admin' && m.role!=='pi';
+      return `<tr>
+        <td>${rowId}</td>
+        <td>${m.username||'-'}</td>
+        <td>${m.real_name||'-'}</td>
+        <td>${m.phone||'-'}</td>
+        <td><span class="badge ${roleClass}">${roleText}</span></td>
+        <td><span class="badge ${statusClass}">${statusText}</span></td>
+        <td>${(m.created_at||'').slice(0,10)}</td>
+        <td>
+          <button class="btn btn-warning btn-sm" onclick='editMember(${JSON.stringify(m).replace(/'/g,"&apos;")})'>编辑</button>
+          ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id},'${m.real_name||m.username}')">删除</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+  }catch(e){ console.error(e); }
+}
+
+function showAddMemberModal(){
+  document.getElementById('mUsername').value = '';
+  document.getElementById('mRealName').value = '';
+  document.getElementById('mPhone').value = '';
+  document.getElementById('mRole').value = 'member';
+  document.getElementById('addMemberModal').classList.add('show');
+}
+
+function editMember(m){
+  document.getElementById('eUid').value = m.id;
+  document.getElementById('eRealName').value = m.real_name||'';
+  document.getElementById('ePhone').value = m.phone||'';
+  document.getElementById('eRole').value = m.role||'member';
+  document.getElementById('eStatus').value = m.status||'active';
+  document.getElementById('ePassword').value = '';
+  document.getElementById('editMemberModal').classList.add('show');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+async function addMember(){
+  const username = document.getElementById('mUsername').value.trim();
+  const real_name = document.getElementById('mRealName').value.trim();
+  const phone = document.getElementById('mPhone').value.trim();
+  const role = document.getElementById('mRole').value;
+  if(!real_name){ alert('请填写姓名'); return; }
+  const r = await fetch(BASE+'/api/admin/members',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username,real_name,phone,role})
+  });
+  const d = await r.json();
+  if(d.success){
+    closeModal('addMemberModal');
+    loadMembers();
+  }else{
+    alert('添加失败：'+(d.error||'未知错误'));
+  }
+}
+
+async function saveMember(){
+  const uid = document.getElementById('eUid').value;
+  const data = {
+    real_name: document.getElementById('eRealName').value.trim(),
+    phone: document.getElementById('ePhone').value.trim(),
+    role: document.getElementById('eRole').value,
+    status: document.getElementById('eStatus').value,
+  };
+  const pw = document.getElementById('ePassword').value.trim();
+  if(pw) data.password = pw;
+  const r = await fetch(BASE+'/api/admin/members/'+uid,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)
+  });
+  const d = await r.json();
+  if(d.success){
+    closeModal('editMemberModal');
+    loadMembers();
+  }else{
+    alert('保存失败：'+(d.error||'未知错误'));
+  }
+}
+
+async function deleteMember(uid, name){
+  if(!confirm('确定删除员工「'+name+'」？')) return;
+  const r = await fetch(BASE+'/api/admin/members/'+uid,{method:'DELETE'});
+  const d = await r.json();
+  if(d.success) loadMembers();
+  else alert('删除失败：'+(d.error||'未知错误'));
+}
+
+// ========== 初始化 ==========
+fetch('/api/user/info').then(r=>r.json()).then(d=>{
+  const role = d.role;
+  // admin/company_admin 显示用户账户管理
+  if(role === 'admin' || role === 'pi' || role === 'company_admin'){
+    const el = document.getElementById('nav-admin');
+    if(el) el.style.display = '';
+  }
+  // 仅平台管理员显示系统管理
+  if(role === 'admin'){
+    const el = document.getElementById('nav-system');
+    if(el) el.style.display = '';
+  }
+  // 当前页面高亮
+  const page = window.location.pathname;
+  document.querySelectorAll('#mainNav a').forEach(a=>a.classList.remove('active'));
+  if(page === '/admin') document.getElementById('nav-admin').classList.add('active');
+  else if(page === '/company_admin') document.getElementById('nav-system').classList.add('active');
+  else if(page === '/summary') document.getElementById('nav-summary').classList.add('active');
+  else if(page === '/supply') document.getElementById('nav-supply').classList.add('active');
+  else if(page === '/demand') document.getElementById('nav-demand').classList.add('active');
+  // 显示用户信息
+  document.getElementById('userInfo').textContent = (d.real_name || d.username) + '（' + (role==='admin'?'管理员':role==='pi'?'PI':'员工') + '）';
+}).catch(()=>{});
+
+loadCompany();
+loadInvites();
+loadMembers();
+</script>
+</body>
+</html>

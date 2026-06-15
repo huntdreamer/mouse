@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<title>实验室小鼠交易管理平台</title>
+<style>
+  body {font-family: Arial, sans-serif; margin: 20px; background:#f9f9f9;}
+  h1 {color:#2c3e50;}
+  .form-group {margin-bottom: 15px;}
+  label {display:block; margin-bottom:5px; font-weight:bold;}
+  input, textarea {width:100%; padding:8px; box-sizing:border-box;}
+  button {padding:10px 15px; background:#3498db; color:#fff; border:none; cursor:pointer;}
+  button:hover {background:#2980b9;}
+  table {width:100%; border-collapse:collapse; margin-top:20px; background:#fff;}
+  th, td {border:1px solid #ddd; padding:8px; text-align:left;}
+  th {background:#f2f2f2;}
+  tr:nth-child(even){background:#fafafa;}
+  @media (max-width: 768px) {
+    table, thead, tbody, th, td, tr, input {display: block;}
+    thead tr {position: absolute; top: -9999px;}
+    tr {border: 1px solid #ccc; margin-bottom: 10px;}
+    td {border: none; position: relative; padding-left: 50%;}
+    td:before {content: attr(data-label); position: absolute; left: 6px; width: 45%; white-space: nowrap;}
+  }
+</style>
+</head>
+<body>
+<h1>实验室小鼠交易管理平台</h1>
+
+<h2>添加交易记录</h2>
+<form id="entryForm">
+  <div class="form-group">
+    <label>实验室名称</label>
+    <input type="text" name="lab_name" required/>
+  </div>
+  <div class="form-group">
+    <label>实验室地址</label>
+    <input type="text" name="lab_address" required/>
+  </div>
+  <div class="form-group">
+    <label>实验室电话</label>
+    <input type="text" name="lab_phone" required/>
+  </div>
+  <div class="form-group">
+    <label>小鼠种类</label>
+    <input type="text" name="mouse_species" required/>
+  </div>
+  <div class="form-group">
+    <label>小鼠数量</label>
+    <input type="number" name="mouse_quantity" required/>
+  </div>
+  <div class="form-group">
+    <label>联系人地址</label>
+    <input type="text" name="contact_address" required/>
+  </div>
+  <div class="form-group">
+    <label>联系人电话</label>
+    <input type="text" name="contact_phone" required/>
+  </div>
+  <div class="form-group">
+    <label>负责人姓名</label>
+    <input type="text" name="person_in_charge" required/>
+  </div>
+  <div class="form-group">
+    <label>交易时间</label>
+    <input type="datetime-local" name="transaction_time" id="txTime" required/>
+  </div>
+  <div class="form-group">
+    <label>备注</label>
+    <textarea name="remarks" rows="3"></textarea>
+  </div>
+  <button type="submit">提交记录</button>
+</form>
+
+<h2>交易记录列表</h2>
+<table id="entriesTable">
+  <thead>
+    <tr>
+      <th>ID</th><th>实验室</th><th>种类</th><th>数量</th><th>联系电话</th><th>负责人</th><th>时间</th><th>备注</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+// Auto-fill current datetime
+(function() {
+  const now = new Date();
+  const localDT = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  document.getElementById('txTime').value = localDT;
+})();
+
+document.getElementById('entryForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+  const payload = {};
+  for (const [k, v] of data.entries()) payload[k] = v;
+  const resp = await fetch('/api/entries', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  if (resp.ok) {
+    alert('记录已添加');
+    form.reset();
+    // Restore datetime after reset
+    const now = new Date();
+    const localDT = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    document.getElementById('txTime').value = localDT;
+    loadEntries();
+  } else {
+    const err = await resp.text();
+    alert('错误: ' + err);
+  }
+});
+
+async function loadEntries() {
+  const resp = await fetch('/api/entries');
+  if (!resp.ok) return;
+  const entries = await resp.json();
+  const tbody = document.querySelector('#entriesTable tbody');
+  tbody.innerHTML = '';
+  entries.forEach(e => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td data-label="ID">${e.id}</td>
+      <td data-label="实验室">${e.lab_name}</td>
+      <td data-label="种类">${e.mouse_species}</td>
+      <td data-label="数量">${e.mouse_quantity}</td>
+      <td data-label="联系电话">${e.contact_phone}</td>
+      <td data-label="负责人">${e.person_in_charge}</td>
+      <td data-label="时间">${e.transaction_time?.slice(0,16).replace('T',' ')}</td>
+      <td data-label="备注">${e.remarks || ''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+loadEntries();
+</script>
+</body>
+</html>

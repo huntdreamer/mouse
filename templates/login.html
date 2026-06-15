@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<title>登录 - 实验室小鼠交易管理平台</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;background:#f0f2f5;margin:0;padding:0;display:flex;justify-content:center;align-items:center;height:100vh;}
+  .box{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);width:300px;}
+  h2{text-align:center;margin-bottom:15px;color:#333;}
+  .form-group{margin-bottom:12px;}
+  label{font-size:13px;color:#555;display:block;margin-bottom:4px;}
+  input{width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;box-sizing:border-box;}
+  button{width:100%;padding:10px;background:#1890ff;color:#fff;border:none;border-radius:4px;cursor:pointer;}
+  button:hover{background:#40a9ff;}
+  .error{color:red;font-size:12px;text-align:center;margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>登录</h2>
+  <form method="post" onsubmit="sessionStorage.setItem('username', this.username.value)">
+    <div class="form-group"><label>用户名</label><input type="text" name="username" required></div>
+    <div class="form-group"><label>密码</label><input type="password" name="password" required></div>
+    <button type="submit">登录</button>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  </form>
+  <div class="link" style="margin-top:12px;text-align:center;">
+    <a href="/register">没有账号？点击注册</a>
+    <br><br>
+    <a href="/company/register">企业注册</a>
+  </div>
+</div>
+</body>
+</html>
